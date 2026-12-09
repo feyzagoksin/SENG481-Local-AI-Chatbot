@@ -102,9 +102,11 @@ Verify the installed models:
 
 ## Documentation
 
-- Frontend guidelines: frontend/README.md
-- API specification: docs/API.md
-- Project documentation: docs/
+- [Frontend Guidelines](frontend/README.md)
+- [API Specification](docs/API.md)
+- [Team Task Distribution](docs/TASKS.md)
+- [Module Interfaces](docs/INTERFACES.md)
+
 
 ## Project Status
 
