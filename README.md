@@ -116,3 +116,37 @@ Under Development
 - Course: SENG 481 - Introduction to Generative AI
 - Semester: Fall 2026
 - Submission Deadline: December 18, 2026
+
+## Team Roles and Responsibilities
+
+The project is divided into seven main development areas
+to ensure a balanced workload and effective collaboration.
+
+| Member | Role | Branch |
+|---|---|---|
+| TBD | LLM Integration | feature/llm |
+| TBD | Backend API Development | feature/backend |
+| TBD | Frontend Development | feature/frontend |
+| TBD | Database and Conversation Management | feature/database |
+| TBD | Performance and Advanced Features | feature/extras |
+| TBD | Testing and Model Evaluation | feature/testing |
+| TBD | Research and Documentation | docs/report |
+
+Detailed responsibilities are available in
+[Task Distribution](docs/TASKS.md).
+
+## Shared Responsibilities
+
+All team members are responsible for:
+
+- Implementing their assigned tasks.
+- Testing their own contributions.
+- Documenting their implementation.
+- Writing the relevant sections of the final report.
+- Reviewing pull requests.
+- Supporting system integration.
+- Fixing issues related to their own modules.
+- Participating in the presentation and live demo preparation.
+
+Workload distribution may be adjusted collectively
+depending on task complexity and project progress.
