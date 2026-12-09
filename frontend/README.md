@@ -48,3 +48,4 @@ or access the SQLite database.
 - Provide installation and execution instructions.
 - Do not commit node_modules or generated build files.
 - Follow the agreed API specification.
+
