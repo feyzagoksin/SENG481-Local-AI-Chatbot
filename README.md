@@ -119,18 +119,20 @@ Under Development
 
 ## Team Roles and Responsibilities
 
-The project is divided into seven main development areas
-to ensure a balanced workload and effective collaboration.
-
 | Member | Role | Branch |
 |---|---|---|
 | TBD | LLM Integration | feature/llm |
+| TBD | Database and Conversation Management | feature/database |
 | TBD | Backend API Development | feature/backend |
 | TBD | Frontend Development | feature/frontend |
-| TBD | Database and Conversation Management | feature/database |
 | TBD | Performance and Advanced Features | feature/extras |
 | TBD | Testing and Model Evaluation | feature/testing |
 | TBD | Research and Documentation | docs/report |
+
+
+The roles are ordered according to implementation
+dependencies and integration priorities. Team members
+can work in parallel.
 
 Detailed responsibilities are available in
 [Task Distribution](docs/TASKS.md).
