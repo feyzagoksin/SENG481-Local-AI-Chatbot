@@ -6,13 +6,14 @@ import { availableModels, initModels, refreshModels } from './models.js';
 import { getConversations, renderHistory } from './conversations.js';
 import { renderMessages, scrollLatest } from './chat.js';
 import { recordMetrics, moveMetrics } from './performance.js';
+import { syncExport, initExport } from './export.js';
 import { initUI, errorMessage, clearError, connection, resizeInput, closeSidebar } from './ui.js';
 let conversations=[],activeId=null,messages=[],busy=false,online=false;
 const timings=new Map();let pendingDelete=null;
 function history(){renderHistory(conversations,activeId,$('search').value,selectConversation,askDelete,busy);}
 function update(){
   $('send').disabled=busy||!online||!availableModels.includes(preferences.model)||!$('input').value.trim();
-  $('input').disabled=busy;$('new-chat').disabled=busy;$('reconnect').disabled=busy;$('model').disabled=busy||!availableModels.length;$('settings-open').disabled=busy;history();
+  $('input').disabled=busy;$('new-chat').disabled=busy;$('reconnect').disabled=busy;$('model').disabled=busy||!availableModels.length;$('settings-open').disabled=busy;history();syncExport(activeId,busy,messages.length);
 }
 function setBusy(value){busy=value;update();}
 function showConversation(data){activeId=data.id;messages=data.messages||[];$('chat-title').textContent=data.title||'New Chat';renderMessages(messages,timings);history();}
@@ -40,4 +41,4 @@ async function sendMessage(){const text=$('input').value.trim();if(!text||busy||
     }
   }finally{$('loading').hidden=true;setBusy(false);$('input').focus();}
 }
-initUI();initSettings();initModels(update);$('new-chat').onclick=newChat;$('search').oninput=history;$('reconnect').onclick=connect;$('delete-confirm').onclick=deleteConversation;$('delete-cancel').onclick=()=>{$('delete-dialog').close();pendingDelete=null;};$('input').oninput=()=>{resizeInput();update();};$('composer').onsubmit=e=>{e.preventDefault();sendMessage();};$('input').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(!$('send').disabled)$('composer').requestSubmit();}};connect();
+initUI();initSettings();initExport();initModels(update);$('new-chat').onclick=newChat;$('search').oninput=history;$('reconnect').onclick=connect;$('delete-confirm').onclick=deleteConversation;$('delete-cancel').onclick=()=>{$('delete-dialog').close();pendingDelete=null;};$('input').oninput=()=>{resizeInput();update();};$('composer').onsubmit=e=>{e.preventDefault();sendMessage();};$('input').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(!$('send').disabled)$('composer').requestSubmit();}};connect();
