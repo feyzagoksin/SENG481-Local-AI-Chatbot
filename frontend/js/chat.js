@@ -1,4 +1,5 @@
 import { $, el, timeLabel, copy } from './utils.js';
+import { metricsText } from './performance.js';
 // A safe subset of Markdown: only DOM nodes and text are created; raw HTML is never parsed.
 function inline(parent,text){
   const parts=text.split(/(`[^`\n]+`|\*\*[^*\n]+\*\*|\*[^*\n]+\*)/g);
@@ -21,7 +22,7 @@ export function markdown(text){const root=el('div','message-body');const lines=S
 }
 export function renderMessages(messages, timings){const list=$('message-list');list.replaceChildren();const visible=messages.filter(m=>m.role==='user'||m.role==='assistant');$('welcome').hidden=visible.length>0;list.hidden=!visible.length;
   for(const m of visible){const row=el('article',`message ${m.role}`),meta=el('div','message-meta');meta.append(el('strong','',m.role==='user'?'You':'Local AI'));
-    if(m.model&&m.role==='assistant')meta.append(el('span','',m.model));const time=timeLabel(m.created_at);if(time)meta.append(el('span','',time));if(m.id!=null&&timings.has(m.id))meta.append(el('span','',`${timings.get(m.id).toFixed(2)} s`));
+    if(m.model&&m.role==='assistant')meta.append(el('span','',m.model));const time=timeLabel(m.created_at);if(time)meta.append(el('span','',time));if(m.id!=null&&timings.has(m.id))meta.append(el('span','',`${timings.get(m.id).toFixed(2)} s`));const stats=m.id!=null?metricsText(m.id):'';if(stats)meta.append(el('span','',stats));
     if(m.role==='assistant'){const b=el('button','copy','Copy response');b.onclick=()=>copy(m.content);meta.append(b);}row.append(meta,m.role==='assistant'?markdown(m.content):el('div','message-body',m.content));list.append(row);
   }scrollLatest();}
 export function scrollLatest(){const area=$('messages');area.scrollTop=area.scrollHeight;}

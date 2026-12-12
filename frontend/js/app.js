@@ -5,6 +5,7 @@ import { preferences, initSettings } from './settings.js';
 import { availableModels, initModels, refreshModels } from './models.js';
 import { getConversations, renderHistory } from './conversations.js';
 import { renderMessages, scrollLatest } from './chat.js';
+import { recordMetrics, moveMetrics } from './performance.js';
 import { initUI, errorMessage, clearError, connection, resizeInput, closeSidebar } from './ui.js';
 let conversations=[],activeId=null,messages=[],busy=false,online=false;
 const timings=new Map();let pendingDelete=null;
@@ -29,8 +30,8 @@ async function sendMessage(){const text=$('input').value.trim();if(!text||busy||
     if(activeId===null){const created=await api.create(titleFrom(text));activeId=created.id;$('chat-title').textContent=created.title||titleFrom(text);conversations.unshift(created);history();}
     messages=[...previous,{role:'user',content:text,created_at:new Date().toISOString()}];renderMessages(messages,timings);$('input').value='';resizeInput();$('loading').hidden=false;scrollLatest();
     attempted=true;const response=await api.chat({conversation_id:activeId,message:text,model:preferences.model,think:preferences.model===THINKING_MODEL&&preferences.think,temperature:preferences.temperature,max_tokens:preferences.max_tokens});sent=true;
-    messages.push({role:'assistant',content:response.response,model:response.model,created_at:new Date().toISOString(),id:'pending-reply'});if(Number.isFinite(response.response_time))timings.set('pending-reply',response.response_time);renderMessages(messages,timings);
-    const detail=await api.detail(activeId);const latest=[...(detail.messages||[])].reverse().find(m=>m.role==='assistant');if(latest&&Number.isFinite(response.response_time))timings.set(latest.id,response.response_time);timings.delete('pending-reply');showConversation(detail);await reloadHistory();
+    messages.push({role:'assistant',content:response.response,model:response.model,created_at:new Date().toISOString(),id:'pending-reply'});if(Number.isFinite(response.response_time))timings.set('pending-reply',response.response_time);recordMetrics('pending-reply',response);renderMessages(messages,timings);
+    const detail=await api.detail(activeId);const latest=[...(detail.messages||[])].reverse().find(m=>m.role==='assistant');if(latest&&Number.isFinite(response.response_time))timings.set(latest.id,response.response_time);timings.delete('pending-reply');moveMetrics('pending-reply',latest?.id);showConversation(detail);await reloadHistory();
   }catch(error){
     if(sent){errorMessage('Response received, but history refresh failed. Reopen the conversation to synchronize.',()=>selectConversation(activeId));}
     else {messages=previous;let uncertain=attempted&&(!error.status||error.status===500);if(uncertain&&activeId!==null){try{const data=await api.detail(activeId);messages=data.messages||[];const last=messages.at(-2);if(last?.role==='user'&&last.content===text&&messages.at(-1)?.role==='assistant'&&messages.length>previous.length){sent=true;uncertain=false;}}catch{/* delivery uncertain */}}
