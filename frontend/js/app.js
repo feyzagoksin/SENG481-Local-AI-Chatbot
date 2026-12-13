@@ -16,6 +16,8 @@ import {
   renderMessages,
   scrollLatest
 } from './chat.js';
+import { recordMetrics, moveMetrics } from './performance.js';
+import { syncExport, initExport } from './export.js';
 import {
   initUI,
   errorMessage,
@@ -71,6 +73,7 @@ function update() {
   $('settings-open').disabled = locked;
 
   history();
+  syncExport(activeId, locked || !online, messages.length);
 }
 
 function setBusy(value) {
@@ -631,6 +634,7 @@ async function performSend(delivery, retrying = false) {
       );
     }
 
+    recordMetrics('pending-reply', response);
     renderMessages(messages, timings);
 
     const detail = await api.detail(delivery.id);
@@ -647,6 +651,7 @@ async function performSend(delivery, retrying = false) {
     }
 
     timings.delete('pending-reply');
+    moveMetrics('pending-reply', latest?.id);
 
     showConversation(detail);
     await reloadHistory();
@@ -779,6 +784,7 @@ async function sendMessage() {
 
 initUI();
 initSettings();
+initExport();
 initModels(update);
 
 $('new-chat').onclick = newChat;
