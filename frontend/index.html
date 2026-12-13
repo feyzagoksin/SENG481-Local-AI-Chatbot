@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>Local AI Chatbot</title>
+
+    <link rel="stylesheet" href="css/themes.css">
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/responsive.css">
+    <link rel="stylesheet" href="css/extras.css">
+
+    <script type="module" src="js/app.js"></script>
+</head>
+
+<body>
+
+    <div class="layout" id="layout">
+
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar"
+               aria-label="Conversation navigation">
+
+            <!-- Application Logo -->
+            <div class="brand">
+
+                <span class="logo" aria-hidden="true">
+
+                    <svg xmlns="http://www.w3.org/2000/svg"
+                         width="26"
+                         height="26"
+                         viewBox="0 0 24 24"
+                         fill="none"
+                         stroke="currentColor"
+                         stroke-width="1.7"
+                         stroke-linecap="round"
+                         stroke-linejoin="round">
+
+                        <path d="M9.5 3
+                                 C9.5 8 7 10.5 2 10.5
+                                 C7 10.5 9.5 13 9.5 18
+                                 C9.5 13 12 10.5 17 10.5
+                                 C12 10.5 9.5 8 9.5 3Z"/>
+
+                        <path d="M19 2
+                                 C19 4.2 20.8 6 23 6
+                                 C20.8 6 19 7.8 19 10
+                                 C19 7.8 17.2 6 15 6
+                                 C17.2 6 19 4.2 19 2Z"/>
+
+                    </svg>
+
+                </span>
+
+                <div>
+                    <strong>Local AI</strong>
+                    <small>YOUR AI ASSISTANT</small>
+                </div>
+
+            </div>
+
+            <!-- New Conversation -->
+            <button id="new-chat" class="primary new-chat">
+                ＋ New chat
+            </button>
+
+            <!-- Conversation Search -->
+            <label class="search">
+
+                <span aria-hidden="true">⌕</span>
+
+                <input id="search"
+                       type="search"
+                       placeholder="Search conversations"
+                       aria-label="Search conversations">
+
+            </label>
+
+            <!-- Conversation History -->
+            <div class="section-label">
+                CONVERSATIONS
+            </div>
+
+            <nav id="history"
+                 class="history"
+                 aria-label="Conversation history">
+            </nav>
+
+            <!-- Sidebar Settings -->
+            <div class="sidebar-bottom">
+
+                <button id="settings-open" class="quiet">
+                    ⚙ <span>Settings</span>
+                </button>
+
+                <button id="theme-toggle" class="quiet">
+                    ☀ <span>Light theme</span>
+                </button>
+
+                <!-- Backend Connection Status -->
+                <div class="status" role="status">
+
+                    <span id="status-dot" class="dot"></span>
+
+                    <span id="status-text">
+                        Checking backend…
+                    </span>
+
+                    <button id="reconnect"
+                            title="Refresh connection"
+                            aria-label="Refresh connection">
+                        ↻
+                    </button>
+
+                </div>
+
+                <small>
+                    Local inference · No cloud API
+                </small>
+
+            </div>
+
+        </aside>
+
+        <!-- Mobile Navigation Backdrop -->
+        <button id="backdrop"
+                class="backdrop"
+                aria-label="Close navigation"
+                hidden>
+        </button>
+
+        <!-- Main Chat Area -->
+        <main class="main">
+
+            <!-- Top Navigation -->
+            <header class="topbar">
+
+                <div class="top-left">
+
+                    <button id="sidebar-toggle"
+                            class="icon-btn"
+                            aria-label="Toggle navigation"
+                            aria-controls="sidebar"
+                            aria-expanded="true">
+                        ☰
+                    </button>
+
+                    <div>
+
+                        <div class="eyebrow">
+                            WORKSPACE
+                        </div>
+
+                        <h1 id="chat-title">
+                            New chat
+                        </h1>
+
+                    </div>
+
+                </div>
+
+                <!-- Conversation Export -->
+                <div class="export-control" id="export-control">
+
+                    <button id="export-txt"
+                            class="quiet"
+                            title="Export conversation as TXT"
+                            disabled>
+                        ⬇<span>TXT</span>
+                    </button>
+
+                    <button id="export-json"
+                            class="quiet"
+                            title="Export conversation as JSON"
+                            disabled>
+                        ⬇<span>JSON</span>
+                    </button>
+
+                </div>
+
+                <!-- Model Selection -->
+                <div class="model-control">
+
+                    <span class="model-dot"></span>
+
+                    <select id="model"
+                            aria-label="AI model"
+                            disabled>
+
+                        <option>
+                            Loading models…
+                        </option>
+
+                    </select>
+
+                </div>
+
+            </header>
+
+            <!-- Messages and Welcome Screen -->
+            <section id="messages"
+                     class="messages"
+                     aria-label="Conversation"
+                     aria-live="polite">
+
+                <!-- Welcome Screen -->
+                <div id="welcome" class="welcome">
+
+                    <!-- Welcome Logo -->
+                    <div class="hero-icon" aria-hidden="true">
+
+                        <svg xmlns="http://www.w3.org/2000/svg"
+                             width="36"
+                             height="36"
+                             viewBox="0 0 24 24"
+                             fill="none"
+                             stroke="currentColor"
+                             stroke-width="1.7"
+                             stroke-linecap="round"
+                             stroke-linejoin="round">
+
+                            <path d="M9.5 3
+                                     C9.5 8 7 10.5 2 10.5
+                                     C7 10.5 9.5 13 9.5 18
+                                     C9.5 13 12 10.5 17 10.5
+                                     C12 10.5 9.5 8 9.5 3Z"/>
+
+                            <path d="M19 2
+                                     C19 4.2 20.8 6 23 6
+                                     C20.8 6 19 7.8 19 10
+                                     C19 7.8 17.2 6 15 6
+                                     C17.2 6 19 4.2 19 2Z"/>
+
+                        </svg>
+
+                    </div>
+
+                    <span class="eyebrow accent">
+                        YOUR PERSONAL LOCAL AI
+                    </span>
+
+                    <h2>
+                        What can we explore today?
+                    </h2>
+
+                    <p>
+                        Ask a question, work through a problem,
+                        or explore a new idea with a language
+                        model running on your computer.
+                    </p>
+
+                    <!-- Suggested Prompts -->
+                    <div class="prompts">
+
+                        <button data-prompt="Explain a complex programming problem with an example.">
+
+                            <span>⌘</span>
+
+                            <strong>
+                                Explore programming
+                            </strong>
+
+                            <small>
+                                Understand a challenging topic
+                            </small>
+
+                        </button>
+
+                        <button data-prompt="Help me debug Python code.">
+
+                            <span>⌗</span>
+
+                            <strong>
+                                Debug Python
+                            </strong>
+
+                            <small>
+                                Find and understand errors
+                            </small>
+
+                        </button>
+
+                        <button data-prompt="Solve a mathematical problem step by step.">
+
+                            <span>∑</span>
+
+                            <strong>
+                                Solve a problem
+                            </strong>
+
+                            <small>
+                                Work through the steps
+                            </small>
+
+                        </button>
+
+                        <button data-prompt="Explain a technical concept in simple terms.">
+
+                            <span>◇</span>
+
+                            <strong>
+                                Learn a concept
+                            </strong>
+
+                            <small>
+                                Make complex ideas clearer
+                            </small>
+
+                        </button>
+
+                        <button data-prompt="Analyze an error and suggest a solution.">
+
+                            <span>↗</span>
+
+                            <strong>
+                                Analyze an error
+                            </strong>
+
+                            <small>
+                                Find a practical solution
+                            </small>
+
+                        </button>
+
+                    </div>
+
+                </div>
+
+                <!-- Conversation Messages -->
+                <div id="message-list"
+                     class="message-list"
+                     hidden>
+                </div>
+
+                <!-- Loading Indicator -->
+                <div id="loading"
+                     class="loading"
+                     role="status"
+                     hidden>
+
+                    <span class="spinner"></span>
+
+                    Generating a local response…
+
+                </div>
+
+            </section>
+
+            <!-- Message Composer -->
+            <footer class="composer-area">
+
+                <!-- Error Handling -->
+                <div id="error"
+                     class="error"
+                     role="alert"
+                     hidden>
+
+                    <span id="error-text"></span>
+
+                    <button id="retry" hidden>
+                        Retry
+                    </button>
+
+                    <button id="dismiss-error"
+                            aria-label="Dismiss error">
+                        ×
+                    </button>
+
+                </div>
+
+                <!-- Message Input Form -->
+                <form id="composer" class="composer">
+
+                    <textarea id="input"
+                              rows="2"
+                              placeholder="Message your local AI…"
+                              aria-label="Message"
+                              required></textarea>
+
+                    <div class="composer-bottom">
+
+                        <span>
+                            Enter to send · Shift + Enter for a new line
+                        </span>
+
+                        <button id="send"
+                                class="primary send"
+                                type="submit"
+                                disabled>
+
+                            Send <span aria-hidden="true">↑</span>
+
+                        </button>
+
+                    </div>
+
+                </form>
+
+                <p class="footnote">
+                    Responses may contain mistakes.
+                    Verify important information.
+                </p>
+
+            </footer>
+
+        </main>
+
+    </div>
+
+    <!-- Model Settings Dialog -->
+    <dialog id="settings-dialog">
+
+        <div class="dialog-head">
+
+            <div>
+
+                <div class="eyebrow">
+                    PREFERENCES
+                </div>
+
+                <h2>
+                    Model settings
+                </h2>
+
+            </div>
+
+            <button class="icon-btn"
+                    id="settings-close"
+                    aria-label="Close settings">
+                ×
+            </button>
+
+        </div>
+
+        <!-- Temperature Settings -->
+        <label class="setting-label" for="temperature">
+
+            Temperature
+
+            <output id="temperature-value">
+                0.7
+            </output>
+
+        </label>
+
+        <input id="temperature"
+               type="range"
+               min="0"
+               max="2"
+               step="0.1"
+               value="0.7">
+
+        <p class="hint">
+            Lower values are more predictable;
+            higher values are more creative.
+        </p>
+
+        <!-- Token Settings -->
+        <label class="setting-label" for="max-tokens">
+            Maximum output tokens
+        </label>
+
+        <input id="max-tokens"
+               type="number"
+               min="1"
+               max="32768"
+               step="1"
+               value="512">
+
+        <!-- Thinking Mode -->
+        <label class="switch-row">
+
+            <span>
+                Thinking mode
+            </span>
+
+            <input id="think" type="checkbox">
+
+        </label>
+
+        <p id="thinking-hint" class="hint">
+            Available only for Qwen 3 4B.
+        </p>
+
+        <button id="settings-save" class="primary">
+            Save preferences
+        </button>
+
+    </dialog>
+
+    <!-- Delete Conversation Dialog -->
+    <dialog id="delete-dialog">
+
+        <h2>
+            Delete conversation?
+        </h2>
+
+        <p id="delete-label"></p>
+
+        <p class="hint">
+            This permanently removes the conversation
+            and its messages.
+        </p>
+
+        <div class="dialog-actions">
+
+            <button id="delete-cancel" class="quiet">
+                Cancel
+            </button>
+
+            <button id="delete-confirm" class="danger">
+                Delete
+            </button>
+
+        </div>
+
+    </dialog>
+
+    <!-- Notification -->
+    <div id="toast"
+         class="toast"
+         role="status"
+         hidden>
+    </div>
+
+</body>
+
+</html>

@@ -344,8 +344,21 @@ Optional fields:
         "conversation_id": 1,
         "response": "Python is a programming language.",
         "model": "qwen3:4b",
-        "response_time": 2.4
+        "response_time": 2.4,
+        "generated_tokens": 45,
+        "tokens_per_second": 25.0
     }
+
+generated_tokens and tokens_per_second are null when the
+model does not report them.
+
+### Export Endpoint
+
+GET /api/conversations/{id}/export?format=txt|json
+
+Returns the output of export_conversation() as a file
+download. Returns 404 for a missing conversation and 422
+for an unsupported format.
 
 ### Health Response
 

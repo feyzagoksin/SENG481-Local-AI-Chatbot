@@ -22,6 +22,7 @@ All module interfaces must follow docs/INTERFACES.md.
 | GET | /conversations | List conversations |
 | GET | /conversations/{id} | Retrieve conversation and messages |
 | DELETE | /conversations/{id} | Delete a conversation |
+| GET | /conversations/{id}/export | Download a conversation as TXT or JSON (`format` query parameter) |
 
 ## 3. Health Check
 
@@ -99,18 +100,21 @@ Response (200):
         "conversation_id": 1,
         "response": "Python is a programming language.",
         "model": "qwen3:4b",
-        "response_time": 2.4
-    }
-
-Optional performance information:
-
-    {
+        "response_time": 2.4,
         "generated_tokens": 45,
         "tokens_per_second": 25.0
     }
 
-Performance information may be included in the chat
-response after integration with Member 5.
+Performance fields (calculated with calculate_metrics()):
+
+- response_time: total response time in seconds
+  (includes model loading and prompt processing).
+- generated_tokens: number of generated tokens.
+- tokens_per_second: generation speed, based on the
+  model's token generation time only.
+
+generated_tokens and tokens_per_second are null when the
+model does not report them. The frontend hides missing values.
 
 ### Validation Rules
 
@@ -188,6 +192,38 @@ Response (200):
 
 Deleting a conversation also deletes its messages.
 
+## 9.1 Export Conversation
+
+GET /api/conversations/{id}/export?format=txt
+
+Query parameter:
+
+| Name | Type | Required | Default |
+|---|---|---|---|
+| format | string (txt or json) | No | txt |
+
+Response (200): the serialized conversation as a file download.
+
+- txt: text/plain; charset=utf-8
+- json: application/json; charset=utf-8
+- The Content-Disposition header is
+  attachment; filename="conversation-{id}.{format}".
+
+Errors:
+
+- 404: the conversation does not exist.
+- 422: the format is not txt or json.
+
+TXT example:
+
+    [2026-12-10T10:01:00Z] User:
+    Hello
+
+    [2026-12-10T10:01:03Z] Assistant (qwen2.5:3b):
+    Hi! How can I help?
+
+JSON fields per message: id, role, content, model, created_at.
+
 ## 10. Error Handling
 
 | Status Code | Meaning |
@@ -228,8 +264,8 @@ CORS must allow the agreed local frontend origin.
 Optional features:
 
 - Streaming responses
-- Performance monitoring
-- Conversation export
+- Performance monitoring (implemented: token metrics in the chat response)
+- Conversation export (implemented: GET /conversations/{id}/export)
 - Temperature control
 - Maximum response length control
 - Thinking mode control
