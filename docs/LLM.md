@@ -340,3 +340,91 @@ Full application integration: Pending.
 Qwen3 thinking mode: Experimental.
 
 Final system testing: Pending.
+
+
+---
+
+## Final Integration Review — December 13, 2026
+
+### Performance Metrics Correction
+
+The `generate_response()` function was updated to preserve
+the original metric values returned by Ollama.
+
+Previously, missing metric values were converted to zero
+using `or 0`. This prevented downstream modules from
+distinguishing missing data from actual zero values.
+
+The updated behavior is:
+
+- `None`: metric unavailable.
+- `0`: actual zero value.
+- Positive integer: valid measured value.
+
+`eval_count` represents the generated token count.
+`eval_duration` represents generation duration in nanoseconds.
+
+The Backend API and Performance modules must preserve
+this distinction when processing these values.
+
+### Verification Results
+
+- Six mock metric tests passed.
+- Five real-model technical checks passed.
+- Real inference with qwen2.5:3b was successful.
+- Offline inference was successfully verified during
+  system integration.
+- Conversation context was successfully verified.
+
+The first arithmetic test produced an incorrect answer.
+A subsequent test using a system prompt and temperature
+of 0.0 returned the correct answer.
+
+Model accuracy is evaluated separately from technical
+integration correctness.
+
+### Preliminary Model Comparison
+
+The following measurements were obtained on a MacBook
+Air M2 with 8 GB RAM using the same prompt.
+
+| Model | Response Time (s) | Tokens | Tokens/s |
+|---|---:|---:|---:|
+| qwen2.5:1.5b | 18.99 | 59 | 29.2 |
+| qwen2.5:3b | 4.40 | 52 | 29.4 |
+| qwen3:4b | 60.44 | 512 | 9.0 |
+
+These are preliminary single-run measurements.
+Model loading and caching may affect the results.
+
+### Known Qwen3 Limitation
+
+With Ollama version 0.40.21, qwen3:4b was observed
+to generate reasoning text in the normal content field
+even when `think=False` was specified.
+
+The behavior was reproduced using direct Ollama API
+requests, independently of the FastAPI backend and
+frontend implementation.
+
+Adding `/no_think` reduced reasoning output in one
+test but did not eliminate the issue.
+
+Thinking-enabled generation returned a clean final
+answer in a basic arithmetic test. However, longer
+reasoning sequences may exhaust the output token limit.
+
+Therefore:
+
+- qwen2.5:3b remains the default model.
+- qwen2.5:1.5b remains the lightweight alternative.
+- qwen3:4b is considered experimental.
+- Thinking Mode behavior is not guaranteed to be
+  consistent across all prompts.
+
+### Streaming Support
+
+The LLM module provides a streaming helper function.
+However, the integrated application currently uses
+non-streaming HTTP responses. End-to-end streaming
+is not part of the verified final functionality.
