@@ -134,8 +134,8 @@ def generate_response(
             "response": content,
             "model": model,
             "response_time": round(response_time, 3),
-            "eval_count": result.eval_count or 0,
-            "eval_duration": result.eval_duration or 0
+            "eval_count": result.eval_count ,
+            "eval_duration": result.eval_duration
         }
 
     except httpx.TimeoutException as error:
