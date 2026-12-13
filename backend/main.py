@@ -1,6 +1,8 @@
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, HTTPException
+from typing import Literal
+
+from fastapi import FastAPI, HTTPException, Query, Response
 
 from backend.model_routes import router as model_router
 from backend.schemas import ChatRequest, CreateConversationRequest
@@ -25,6 +27,8 @@ from backend.llm import (
 )
 from fastapi.middleware.cors import CORSMiddleware
 from backend.config import CORS_ORIGINS
+from utils.export import export_conversation
+from utils.performance import calculate_metrics
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -67,6 +71,28 @@ def read_conversation(conversation_id: int):
         **conversation,
         "messages": get_messages(conversation_id),
     }
+
+@app.get("/api/conversations/{conversation_id}/export")
+def export_conversation_endpoint(
+    conversation_id: int,
+    file_format: Literal["txt", "json"] = Query("txt", alias="format"),
+):
+    conversation = get_conversation(conversation_id)
+
+    if conversation is None:
+        raise HTTPException(status_code=404, detail="Conversation not found.")
+
+    content = export_conversation(get_messages(conversation_id), file_format)
+    media_type = "application/json" if file_format == "json" else "text/plain"
+
+    return Response(
+        content=content,
+        media_type=f"{media_type}; charset=utf-8",
+        headers={
+            "Content-Disposition": f'attachment; filename="conversation-{conversation_id}.{file_format}"'
+        },
+    )
+
 
 active_chats: set[int] = set()
 active_chats_lock = Lock()
@@ -113,11 +139,19 @@ def send_message(request: ChatRequest):
             model=result["model"],
         )
 
+        metrics = calculate_metrics(
+            response_time=result["response_time"],
+            eval_count=result.get("eval_count") or None,
+            eval_duration=result.get("eval_duration") or None,
+        )
+
         return {
             "conversation_id": conversation_id,
             "response": result["response"],
             "model": result["model"],
-            "response_time": result["response_time"],
+            "response_time": metrics["response_time"],
+            "generated_tokens": metrics["generated_tokens"],
+            "tokens_per_second": metrics["tokens_per_second"],
         }
     finally:
         with active_chats_lock:
