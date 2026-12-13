@@ -160,7 +160,72 @@ def test_concurrent_generation_for_same_conversation_returns_409(client):
             main.active_chats.discard(cid)
 
 
+def test_chat_response_contains_performance_fields(client, monkeypatch):
+    """Member 5's feature: generated_tokens and tokens_per_second (100 tokens / 2 s = 50)."""
+    patch_everywhere(monkeypatch, A.LLM_GENERATE, lambda *a, **k: A.fake_result_with_metrics())
+    cid = create_conversation(client)
+    r = client.post(A.URL_CHAT, json=A.chat_payload(cid, "Merhaba"))
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["generated_tokens"] == 100
+    assert body["tokens_per_second"] == pytest.approx(50, rel=0.01)
+
+
+def test_chat_response_has_null_metrics_when_model_gives_none(client):
+    """If the model reports no token info, the fields must exist and be null (not crash)."""
+    cid = create_conversation(client)
+    r = client.post(A.URL_CHAT, json=A.chat_payload(cid, "Merhaba"))
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert "generated_tokens" in body and "tokens_per_second" in body
+    assert body["generated_tokens"] is None and body["tokens_per_second"] is None
+
+
+def _chat_once(client, text="Merhaba çğış"):
+    cid = create_conversation(client)
+    assert client.post(A.URL_CHAT, json=A.chat_payload(cid, text)).status_code == 200
+    return cid
+
+
+def test_export_txt_downloads_file_with_messages(client):
+    cid = _chat_once(client)
+    r = client.get(A.URL_EXPORT.format(id=cid), params={"format": "txt"})
+    assert r.status_code == 200, r.text
+    assert "attachment" in r.headers.get("content-disposition", "").lower()
+    assert "Merhaba çğış" in r.text and "Sahte yanıt" in r.text
+
+
+def test_export_json_is_valid_and_has_documented_fields(client):
+    cid = _chat_once(client)
+    r = client.get(A.URL_EXPORT.format(id=cid), params={"format": "json"})
+    assert r.status_code == 200, r.text
+    assert "attachment" in r.headers.get("content-disposition", "").lower()
+    data = r.json()
+    msgs = data if isinstance(data, list) else data.get("messages")
+    assert len(msgs) == 2
+    for key in ("id", "role", "content", "model", "created_at"):
+        assert key in msgs[0], f"{key} missing from exported JSON message"
+    assert msgs[0]["content"] == "Merhaba çğış"
+    assert [m["role"] for m in msgs] == ["user", "assistant"]
+
+
+def test_export_unknown_conversation_returns_404(client):
+    assert client.get(A.URL_EXPORT.format(id=987654), params={"format": "txt"}).status_code == 404
+
+
+def test_export_unsupported_format_returns_422(client):
+    cid = _chat_once(client)
+    assert client.get(A.URL_EXPORT.format(id=cid), params={"format": "pdf"}).status_code == 422
+
+
+def test_export_empty_conversation_does_not_crash(client):
+    """Empty chat: the UI disables the buttons, but the endpoint must not return a 5xx."""
+    cid = create_conversation(client)
+    r = client.get(A.URL_EXPORT.format(id=cid), params={"format": "txt"})
+    assert r.status_code < 500
+
+
 def test_cors_header_present_for_frontend_origin(client):
-    r = client.options(A.URL_CHAT, headers={"Origin": "http://localhost:5173",
+    r = client.options(A.URL_CHAT, headers={"Origin": "http://127.0.0.1:3000",
                                             "Access-Control-Request-Method": "POST"})
     assert "access-control-allow-origin" in {k.lower() for k in r.headers}

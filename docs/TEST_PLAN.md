@@ -8,8 +8,8 @@ The automated tests live in `tests/`: run them with `python -m pytest tests -v`
 | --- | --- | --- |
 | tests/test_database.py | Saving chats/messages, ordering, deletion, Turkish characters, invalid IDs | No (temporary DB) |
 | tests/test_chatbot.py | prepare_messages(): history read from DB, system prompt added once, order, no DB writes | No |
-| tests/test_api.py | Endpoints, validation, 404, LLM error → HTTP status mapping (503/404/504/500/422), no half-saved chats, 409 on concurrent requests, context sent to model, CORS | No (LLM is mocked) |
-| tests/test_performance_export.py | calculate_metrics, TXT/JSON export | No |
+| tests/test_api.py | Endpoints, validation, 404, LLM error → HTTP status mapping (503/404/504/500/422), no half-saved chats, 409 on concurrent requests, context sent to model, performance fields (generated_tokens, tokens_per_second), export endpoint (txt/json, 404, 422), CORS | No (LLM is mocked) |
+| tests/test_performance.py, tests/test_export.py | calculate_metrics and export_conversation (15 unit tests written by member 5; pytest runs them too) | No |
 | tests/test_llm_live.py | Real model list, response, metrics, unknown-model error | Yes → `pytest --live` |
 
 Skipped tests are not failures: they mean the related module is not pushed yet (e.g. `utils/`) or a real Ollama is required.

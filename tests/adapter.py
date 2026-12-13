@@ -40,6 +40,7 @@ URL_MODELS = "/api/models"
 URL_CHAT = "/api/chat"
 URL_CONVERSATIONS = "/api/conversations"           # GET list, POST create
 URL_CONVERSATION = "/api/conversations/{id}"       # GET one, DELETE
+URL_EXPORT = "/api/conversations/{id}/export"      # GET ?format=txt|json
 
 
 class _FakeResult(dict):
@@ -70,8 +71,13 @@ def chat_payload(conversation_id, message, model="qwen2.5:3b"):
     return {"conversation_id": conversation_id, "message": message, "model": model}
 
 
-# ---- Performance / export (utils/) -----------------------------------------
-PERF_MODULE = "utils.performance"
-PERF_FUNC = "calculate_metrics"
-EXPORT_MODULE = "utils.export"
-EXPORT_FUNC = "export_conversation"
+# Fake result that carries Ollama-style timing data (100 tokens in 2 seconds = 50 tokens/s)
+def fake_result_with_metrics():
+    return _FakeResult({
+        "response": "Sahte yanıt", "model": "qwen2.5:3b", "thinking": None,
+        "response_time": 2.5, "eval_count": 100, "eval_duration": 2_000_000_000,
+    })
+
+
+# NOTE: utils/performance.py and utils/export.py are covered by member 5's own unit tests
+# (tests/test_performance.py, tests/test_export.py); pytest runs those as well.
