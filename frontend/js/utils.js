@@ -14,7 +14,10 @@ export function dateGroup(value) {
   if(d.toDateString()===yesterday.toDateString()) return 'Yesterday';
   return d.toLocaleDateString([], {month:'short',day:'numeric',year:'numeric'});
 }
-export function titleFrom(message) { const text = message.replace(/\s+/g,' ').trim(); return text.length>48 ? text.slice(0,47)+'…' : text || 'New Chat'; }
+export function titleFrom(message) {
+  const text = message.replace(/\s+/g, ' ').trim();
+  return text || 'New Chat';
+}
 let toastTimer;
 export function toast(text) { const t=$('toast'); t.textContent=text;t.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.hidden=true,2800); }
 export async function copy(text) { try { await navigator.clipboard.writeText(text);toast('Copied to clipboard'); } catch { toast('Clipboard unavailable. Select the text to copy.'); } }
