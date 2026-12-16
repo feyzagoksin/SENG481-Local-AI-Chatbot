@@ -428,3 +428,39 @@ The LLM module provides a streaming helper function.
 However, the integrated application currently uses
 non-streaming HTTP responses. End-to-end streaming
 is not part of the verified final functionality.
+
+## Qwen3 Thinking Output Handling
+
+### Identified Issue
+
+Qwen3:4b occasionally included thinking text and the closing thinking tag in its response content, even when thinking mode was disabled.
+
+### Implemented Solution
+
+- Introduced the `_extract_final_response()` helper function.
+- Removed thinking text preceding the closing thinking tag.
+- Integrated response filtering into `generate_response()` and `stream_response()`.
+- Added controlled error handling for incomplete thinking responses, ambiguous token-limit termination, and empty final answers.
+- Preserved existing performance metrics and Qwen2.5 model behavior.
+- Buffered Qwen3 streaming responses before returning the cleaned final answer.
+
+### Validation Results
+
+| Test category | Result |
+|---|---|
+| Unit checks | 9/9 passed |
+| Mock integration checks | 5/5 passed |
+| Live model technical checks | 5/5 passed |
+| Total technical checks | 19/19 passed |
+
+During the live Qwen3 test with thinking mode disabled, the model successfully returned only the final answer. The thinking-enabled and streaming tests also passed.
+
+### Remaining Limitations
+
+- Qwen3 may still generate reasoning tokens internally, increasing response time.
+- Untagged reasoning text cannot always be reliably distinguished from final answers.
+- Qwen3 streaming responses are buffered before delivery, while Qwen2.5 retains incremental streaming.
+- Qwen3 responses reaching the token limit without a closing thinking tag may be rejected even when they contain a partial valid answer.
+- Successful technical execution does not guarantee factual accuracy.
+
+This update supersedes earlier descriptions of Qwen3 response filtering and streaming behavior.
