@@ -113,8 +113,14 @@ Performance fields (calculated with calculate_metrics()):
 - tokens_per_second: generation speed, based on the
   model's token generation time only.
 
-generated_tokens and tokens_per_second are null when the
-model does not report them. The frontend hides missing values.
+`generated_tokens` is `null` when the model does not report a token count,
+and `0` when the model reports zero generated tokens.
+
+`tokens_per_second` is `null` when the token count is unavailable or the
+generation duration is missing or zero. If the model reports zero generated
+tokens and a positive generation duration, `tokens_per_second` is `0.0`.
+
+The frontend hides missing values.
 
 ### Validation Rules
 

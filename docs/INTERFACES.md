@@ -103,8 +103,21 @@ Expected return format:
         "eval_duration": 1800000000
     }
 
+
 response_time is measured in seconds.
-eval_duration is measured in nanoseconds.
+
+#### Performance Metric Contract
+
+- `eval_count` (int | None): Number of generated tokens.
+- `eval_duration` (int | None): Token generation duration in nanoseconds.
+- `None` represents an unavailable metric.
+- `0` represents an actual zero value.
+- Positive integers represent valid measurements.
+
+Missing values must not be converted to zero.
+Actual zero values must not be converted to None.
+
+Downstream modules must preserve this distinction.
 
 Thinking mode must only be passed to compatible models.
 max_tokens must be mapped to Ollama's num_predict option.
@@ -500,10 +513,10 @@ File: utils/performance.py
 ### calculate_metrics()
 
     def calculate_metrics(
-        response_time: float,
-        eval_count: int,
-        eval_duration: int
-    ) -> dict:
+    response_time: float,
+    eval_count: int | None,
+    eval_duration: int | None
+) -> dict:
 
 Expected return format:
 
@@ -518,8 +531,19 @@ Token generation speed:
     tokens_per_second =
         eval_count / (eval_duration / 1_000_000_000)
 
-If eval_duration is zero, tokens_per_second must
-be returned as None.
+
+If eval_duration is zero or unavailable (None),
+tokens_per_second must be returned as None.
+
+If eval_count is unavailable (None),
+generated_tokens and tokens_per_second must be None.
+
+If eval_count is zero and eval_duration is positive,
+generated_tokens and tokens_per_second must be zero.
+
+The Backend API must pass metric values without
+converting zero to None or None to zero.
+
 
 ### export_conversation()
 

@@ -1,23 +1,12 @@
 from contextlib import asynccontextmanager
-
+from threading import Lock
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException, Query, Response
-
-from backend.model_routes import router as model_router
-from backend.schemas import ChatRequest, CreateConversationRequest
-from database.db_manager import (
-    create_conversation,
-    get_conversation,
-    get_conversations,
-    get_messages,
-    init_db,
-    save_message_pair,
-    delete_conversation,
-)
-from threading import Lock
+from fastapi.middleware.cors import CORSMiddleware
 
 from backend.chatbot import prepare_messages
+from backend.config import CORS_ORIGINS
 from backend.llm import (
     LLMError,
     LLMTimeoutError,
@@ -25,10 +14,20 @@ from backend.llm import (
     OllamaConnectionError,
     generate_response,
 )
-from fastapi.middleware.cors import CORSMiddleware
-from backend.config import CORS_ORIGINS
+from backend.model_routes import router as model_router
+from backend.schemas import ChatRequest, CreateConversationRequest
+from database.db_manager import (
+    create_conversation,
+    delete_conversation,
+    get_conversation,
+    get_conversations,
+    get_messages,
+    init_db,
+    save_message_pair,
+)
 from utils.export import export_conversation
 from utils.performance import calculate_metrics
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -50,10 +49,12 @@ app.include_router(model_router)
 def health():
     return {"status": "ok"}
 
+
 @app.post("/api/conversations", status_code=201)
 def new_conversation(request: CreateConversationRequest):
     conversation_id = create_conversation(request.title)
     return get_conversation(conversation_id)
+
 
 @app.get("/api/conversations")
 def list_conversations():
@@ -72,6 +73,7 @@ def read_conversation(conversation_id: int):
         "messages": get_messages(conversation_id),
     }
 
+
 @app.get("/api/conversations/{conversation_id}/export")
 def export_conversation_endpoint(
     conversation_id: int,
@@ -89,7 +91,9 @@ def export_conversation_endpoint(
         content=content,
         media_type=f"{media_type}; charset=utf-8",
         headers={
-            "Content-Disposition": f'attachment; filename="conversation-{conversation_id}.{file_format}"'
+            "Content-Disposition": (
+                f'attachment; filename="conversation-{conversation_id}.{file_format}"'
+            )
         },
     )
 
@@ -130,7 +134,9 @@ def send_message(request: ChatRequest):
         except LLMTimeoutError as error:
             raise HTTPException(504, str(error)) from error
         except LLMError as error:
-            raise HTTPException(500, "The model could not generate a response.") from error
+            raise HTTPException(
+                500, "The model could not generate a response."
+            ) from error
 
         save_message_pair(
             conversation_id=conversation_id,
@@ -141,8 +147,8 @@ def send_message(request: ChatRequest):
 
         metrics = calculate_metrics(
             response_time=result["response_time"],
-            eval_count=result.get("eval_count") or None,
-            eval_duration=result.get("eval_duration") or None,
+            eval_count=result.get("eval_count"),
+            eval_duration=result.get("eval_duration"),
         )
 
         return {
@@ -156,6 +162,7 @@ def send_message(request: ChatRequest):
     finally:
         with active_chats_lock:
             active_chats.remove(conversation_id)
+
 
 @app.delete("/api/conversations/{conversation_id}")
 def remove_conversation(conversation_id: int):
