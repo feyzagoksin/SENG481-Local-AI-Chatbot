@@ -37,6 +37,38 @@ class EmptyResponseError(LLMError):
     pass
 
 
+def _extract_final_response(
+    content: str,
+    model: str,
+    done_reason: str | None = None
+) -> str:
+    """Extract the final answer from an LLM response."""
+
+    content = (content or "").strip()
+
+    if model in THINKING_MODELS:
+        if "</think>" in content:
+            content = content.rsplit("</think>", 1)[1].strip()
+
+        elif done_reason == "length":
+            raise EmptyResponseError(
+                "The model reached the token limit before "
+                "producing a confirmed final answer."
+            )
+
+        if "<think>" in content:
+            raise EmptyResponseError(
+                "The model did not complete its thinking process."
+            )
+
+    if not content:
+        raise EmptyResponseError(
+            "The model did not produce a final answer."
+        )
+
+    return content
+
+
 def list_models() -> list[str]:
     try:
         installed_models = client.list().models
@@ -123,12 +155,11 @@ def generate_response(
 
         response_time = time.perf_counter() - start_time
 
-        content = (result.message.content or "").strip()
-
-        if not content:
-            raise EmptyResponseError(
-                "The model did not produce a final answer."
-            )
+        content = _extract_final_response(
+            content=result.message.content or "",
+            model=model,
+            done_reason=getattr(result, "done_reason", None)
+)
 
         return {
             "response": content,
@@ -210,20 +241,38 @@ def stream_response(
                 options=options,
                 stream=True
             )
-
         has_content = False
+        buffer = []
+        done_reason = None
 
         for chunk in response:
             content = chunk.message.content
 
+            if getattr(chunk, "done_reason", None):
+                done_reason = chunk.done_reason
+
             if content:
-                has_content = True
-                yield content
+                if model in THINKING_MODELS:
+                    buffer.append(content)
+                else:
+                    has_content = True
+                    yield content
+
+        if model in THINKING_MODELS:
+            content = _extract_final_response(
+                content="".join(buffer),
+                model=model,
+                done_reason=done_reason
+            )
+
+            has_content = True
+            yield content
 
         if not has_content:
             raise EmptyResponseError(
                 "The model did not produce a final answer."
             )
+
 
     except httpx.TimeoutException as error:
         raise LLMTimeoutError(
