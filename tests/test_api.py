@@ -225,6 +225,34 @@ def test_export_empty_conversation_does_not_crash(client):
     assert r.status_code < 500
 
 
+def test_long_title_is_stored_in_full(client):
+    """Chat titles must be saved complete (the UI shortens them visually with CSS), so search can find any word."""
+    long_title = "Python tuple versus list " + ("word " * 400) + "dictionary"
+    r = client.post(A.URL_CONVERSATIONS, json={"title": long_title})
+    assert r.status_code in (200, 201), r.text
+    body = r.json()
+    cid = body.get("id") or body.get("conversation_id")
+    detail = client.get(A.URL_CONVERSATION.format(id=cid)).json()
+    assert detail["title"] == long_title.strip()
+    listed = client.get(A.URL_CONVERSATIONS).json()
+    listed = listed if isinstance(listed, list) else listed.get("conversations", [])
+    assert any(c["title"] == long_title.strip() for c in listed)
+
+
+def test_title_with_special_characters_is_kept_as_plain_text(client):
+    title = "<b>çğışöü</b> & \"quotes\" 🌙"
+    r = client.post(A.URL_CONVERSATIONS, json={"title": title})
+    cid = r.json().get("id") or r.json().get("conversation_id")
+    assert client.get(A.URL_CONVERSATION.format(id=cid)).json()["title"] == title
+
+
+def test_blank_title_falls_back_to_default(client):
+    r = client.post(A.URL_CONVERSATIONS, json={"title": "   "})
+    assert r.status_code in (200, 201), r.text
+    cid = r.json().get("id") or r.json().get("conversation_id")
+    assert client.get(A.URL_CONVERSATION.format(id=cid)).json()["title"] == "New Chat"
+
+
 def test_cors_header_present_for_frontend_origin(client):
     r = client.options(A.URL_CHAT, headers={"Origin": "http://127.0.0.1:3000",
                                             "Access-Control-Request-Method": "POST"})

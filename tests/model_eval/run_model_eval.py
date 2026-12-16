@@ -137,18 +137,46 @@ def installed_models():
         return None
 
 
-def chat(model, messages, think):
-    payload = {"model": model, "messages": messages, "stream": False, "options": OPTIONS}
+QWEN3_NUM_PREDICT = 1024  # thinking tokens count toward the limit, so qwen3 gets a larger budget
+THINK_BLOCK = re.compile(r"<think>.*?</think>", re.S | re.I)
+
+
+def clean_answer(text):
+    """Remove <think>...</think> blocks. Returns (clean_text, leaked_reasoning_flag)."""
+    leaked = "<think>" in text.lower()
+    text = THINK_BLOCK.sub("", text)
+    if "<think>" in text.lower():  # unclosed block: the answer was cut off while still thinking
+        text = text[: text.lower().index("<think>")]
+    return text.strip(), leaked
+
+
+def chat(model, messages, think, qwen3_mode="param"):
+    options = dict(OPTIONS)
+    payload = {"model": model, "messages": messages, "stream": False, "options": options}
     if model.startswith("qwen3"):
-        payload["think"] = think  # False: thinking off, True: thinking on
+        options["num_predict"] = QWEN3_NUM_PREDICT
+        if qwen3_mode in ("param", "soft"):
+            payload["think"] = think  # False: thinking off, True: thinking on
+        # qwen3_mode == "default": send NO think field; Ollama then puts the reasoning in the
+        # separate 'thinking' field and the answer in 'content' (this is what worked on this setup)
+        if qwen3_mode == "soft" and not think:
+            # Qwen3's own switch: append "/no_think" to the last user message (sent to the model only)
+            msgs = [dict(m) for m in messages]
+            for m in reversed(msgs):
+                if m["role"] == "user":
+                    m["content"] += " /no_think"
+                    break
+            payload["messages"] = msgs
     t0 = time.perf_counter()
     resp = http_json("/api/chat", payload)
     wall = time.perf_counter() - t0
     msg = resp.get("message", {})
     ev_count = resp.get("eval_count") or 0
     ev_dur = (resp.get("eval_duration") or 0) / 1e9
+    content, leaked = clean_answer(msg.get("content") or "")
     return {
-        "content": (msg.get("content") or "").strip(),
+        "content": content,
+        "reasoning_tag_leaked": leaked,
         "thinking": (msg.get("thinking") or "").strip(),
         "wall_s": round(wall, 3),
         "total_s": round((resp.get("total_duration") or 0) / 1e9, 3),
@@ -159,12 +187,12 @@ def chat(model, messages, think):
     }
 
 
-def run_case(model, case, think):
+def run_case(model, case, think, qwen3_mode="param"):
     """In a multi-turn case the earlier answers are added to the context (like a real chat)."""
     messages, last = [], None
     for user_text in case["turns"]:
         messages.append({"role": "user", "content": user_text})
-        last = chat(model, messages, think)
+        last = chat(model, messages, think, qwen3_mode)
         messages.append({"role": "assistant", "content": last["content"]})
     return last
 
@@ -262,7 +290,7 @@ def build_markdown(meta, results):
     L = []
     L.append("# Model Evaluation Results\n")
     L.append(f"Date: {meta['timestamp']}  |  Runs per question: {meta['runs']}  |  qwen3 thinking: "
-             f"{'on' if meta['think'] else 'off'}\n")
+             f"{'on' if meta['think'] else 'off'}  |  qwen3 switch: {meta.get('qwen3_mode', 'param')}\n")
     L.append("## 1. Test environment (hardware and settings)\n")
     hw = meta["hardware"]
     L.append("| Item | Value |\n| --- | --- |")
@@ -271,6 +299,8 @@ def build_markdown(meta, results):
                      ("ollama_version", "Ollama version")]:
         L.append(f"| {label} | {hw.get(k)} |")
     L.append(f"| Generation settings | {json.dumps(meta['options'])} |")
+    L.append(f"| qwen3 settings | thinking mode: {meta.get('qwen3_mode', 'param')} (reasoning kept out of the answer), "
+             f"num_predict={meta.get('qwen3_num_predict', 512)} (thinking tokens count toward the limit) |")
     L.append("")
     L.append("Note: temperature=0 and a fixed seed were used so the results are reproducible.\n")
 
@@ -343,6 +373,9 @@ def main():
     ap.add_argument("--runs", type=int, default=1,
                     help="How many times to run each question (2-3 recommended for averaging speed)")
     ap.add_argument("--think", action="store_true", help="Turn thinking on for qwen3 (default: off)")
+    ap.add_argument("--qwen3-mode", choices=["default", "param", "soft"], default="default",
+                    help="'default' = send no think field (reasoning goes to the separate thinking field; "
+                         "recommended), 'param' = think=false, 'soft' = think=false + /no_think")
     ap.add_argument("--outdir", default=os.path.join("docs", "model_evaluation"))
     args = ap.parse_args()
 
@@ -360,7 +393,7 @@ def main():
         print(f"\n=== {model} ===")
         print("  warm-up (loading the model into memory, not part of the measurement)...")
         try:
-            chat(model, [{"role": "user", "content": "Merhaba"}], args.think)
+            chat(model, [{"role": "user", "content": "Merhaba"}], args.think, args.qwen3_mode)
         except Exception as e:
             print(f"  warm-up error: {e}")
         offload[model] = gpu_offload(model)
@@ -368,7 +401,7 @@ def main():
             for run in range(1, args.runs + 1):
                 rec = {"model": model, "case_id": case["id"], "run": run}
                 try:
-                    out = run_case(model, case, args.think)
+                    out = run_case(model, case, args.think, args.qwen3_mode)
                     text = out["content"]
                     rec.update(out)
                     rec["auto_pass"] = None if case["check"] is None else bool(case["check"](text))
@@ -380,7 +413,7 @@ def main():
                 results.append(rec)
 
     meta = {"timestamp": dt.datetime.now().strftime("%Y-%m-%d %H:%M"), "models": args.models,
-            "runs": args.runs, "think": args.think, "options": OPTIONS,
+            "runs": args.runs, "think": args.think, "qwen3_mode": args.qwen3_mode, "qwen3_num_predict": QWEN3_NUM_PREDICT, "options": OPTIONS,
             "hardware": hardware(), "offload": offload}
     stamp = dt.datetime.now().strftime("%Y%m%d_%H%M%S")
     jpath = os.path.join(args.outdir, f"results_{stamp}.json")

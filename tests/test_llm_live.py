@@ -37,3 +37,14 @@ def test_unknown_model_raises_model_not_found():
     err = getattr(need_module(A.LLM_MODULE), "ModelNotFoundError", Exception)
     with pytest.raises(err):
         gen(messages=MSG, model="olmayan-model:1b")
+
+
+def test_qwen3_without_thinking_does_not_leak_reasoning():
+    """Regression test: with think=False the answer must not contain the model's internal reasoning."""
+    gen = need_func(A.LLM_MODULE, A.LLM_GENERATE)
+    out = gen(messages=[{"role": "user", "content": "What is the capital of Turkey? One sentence."}],
+              model="qwen3:4b", think=False)
+    text = out["response"]
+    assert "</think>" not in text.lower() and "<think>" not in text.lower(), "reasoning leaked into the answer"
+    assert len(text) < 300, f"answer is suspiciously long ({len(text)} chars): reasoning may have leaked"
+    assert "Ankara" in text

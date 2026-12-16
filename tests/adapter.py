@@ -63,6 +63,7 @@ LLM_ERROR_STATUS = [
     ("ModelNotFoundError", 404),
     ("LLMTimeoutError", 504),
     ("LLMError", 500),
+    ("EmptyResponseError", 500),   # new: model produced no final answer (e.g. thinking used the whole token budget)
 ]
 
 

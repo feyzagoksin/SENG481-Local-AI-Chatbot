@@ -7,8 +7,9 @@ The automated tests live in `tests/`: run them with `python -m pytest tests -v`
 | File | What it tests | Needs a real Ollama? |
 | --- | --- | --- |
 | tests/test_database.py | Saving chats/messages, ordering, deletion, Turkish characters, invalid IDs | No (temporary DB) |
+| tests/test_llm_offline.py | backend/llm.py with a fake Ollama client: input validation, think flag forwarding, empty answer → EmptyResponseError, known qwen3 reasoning-leak bug (xfail) | No |
 | tests/test_chatbot.py | prepare_messages(): history read from DB, system prompt added once, order, no DB writes | No |
-| tests/test_api.py | Endpoints, validation, 404, LLM error → HTTP status mapping (503/404/504/500/422), no half-saved chats, 409 on concurrent requests, context sent to model, performance fields (generated_tokens, tokens_per_second), export endpoint (txt/json, 404, 422), CORS | No (LLM is mocked) |
+| tests/test_api.py | Endpoints, validation, 404, LLM error → HTTP status mapping (503/404/504/500/422; an empty model answer also gives 500), no half-saved chats, 409 on concurrent requests, context sent to model, performance fields (generated_tokens, tokens_per_second), export endpoint (txt/json, 404, 422), CORS | No (LLM is mocked) |
 | tests/test_performance.py, tests/test_export.py | calculate_metrics and export_conversation (15 unit tests written by member 5; pytest runs them too) | No |
 | tests/test_llm_live.py | Real model list, response, metrics, unknown-model error | Yes → `pytest --live` |
 
@@ -48,6 +49,7 @@ Try each row in a real browser; fill in the result column (✓ / ✗ + a note).
 | E13 | Export (TXT and JSON) | A file downloads; content matches the chat | |
 | E14 | Performance metrics | Time, tokens and tokens/s are shown | |
 | E15 | Phone-width window (≈375px) | The UI does not break (responsive) | |
+| E16 | Start a chat with a long first message (> 47 characters, containing the word "tuple" near the end), then search the chat list for "tuple" | The chat is found (known issue: the title is stored cut at 47 characters + "…", so cut-off words are not searchable; reported by member 7) | |
 
 ## 4. Bug report template (open as a GitHub Issue)
 Title: `[BUG][module] short description`, e.g. `[BUG][backend] Empty message returns 500`
