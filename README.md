@@ -10,36 +10,6 @@ using large language models through Ollama. The application
 will allow users to interact with AI models without relying
 on external cloud-based AI services.
 
-## Project Objectives
-
-- Develop a locally running AI chatbot.
-- Integrate multiple large language models.
-- Maintain conversation context.
-- Store and manage conversation history.
-- Provide a user-friendly interface.
-- Compare the performance of different AI models.
-
-## Planned Features
-
-- Interactive chat interface
-- Multiple model selection
-- Conversation context management
-- Conversation history
-- Create and delete conversations
-- Offline AI inference
-- Thinking mode control
-- Model performance evaluation
-
-## Technologies
-
-| Technology | Purpose |
-|---|---|
-| Python | Backend development |
-| FastAPI (proposed) | REST API |
-| Ollama | Local LLM execution |
-| SQLite (proposed) | Conversation storage |
-| Frontend (TBD) | User interface |
-| Git and GitHub | Version control and collaboration |
 
 ## Supported AI Models
 
@@ -108,16 +78,6 @@ Verify the installed models:
 - [Module Interfaces](docs/INTERFACES.md)
 
 
-## Project Status
-
-Under Development
-
-## Course Information
-
-- University: Ankara Bilim University
-- Course: SENG 481 - Introduction to Generative AI
-- Semester: Fall 2026
-- Submission Deadline: December 18, 2026
 
 ## Team Roles and Responsibilities
 
