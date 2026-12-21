@@ -123,13 +123,13 @@ Under Development
 
 | Member | Role | Branch |
 |---|---|---|
-| TBD | LLM Integration | feature/llm |
-| TBD | Database and Conversation Management | feature/database |
-| TBD | Backend API Development | feature/backend |
-| TBD | Frontend Development | feature/frontend |
-| TBD | Performance and Advanced Features | feature/extras |
-| TBD | Testing and Model Evaluation | feature/testing |
-| TBD | Research and Documentation | docs/report |
+| feyza nur gökşin | LLM Integration | feature/llm |
+| elif berra özdemir | Database and Conversation Management | feature/database |
+| zeynep sare arslan | Backend API Development | feature/backend |
+| sıla demirel | Frontend Development | feature/frontend |
+| berra bayındır | Performance and Advanced Features | feature/extras |
+| ceren torun | Testing and Model Evaluation | feature/testing |
+| betül kılıç | Research and Documentation | docs/report |
 
 
 The roles are ordered according to implementation
